@@ -154,6 +154,14 @@ export interface LiveRow {
   multiple: number | null;
 }
 
+/** One live protocol a category's multiple is drawn from, as the detail view shows it. */
+export interface PeerExample {
+  name: string;
+  mcap_usd: number;
+  tvl_usd: number;
+  multiple: number;
+}
+
 /** Everything the dashboard renders: the board, the peer yardsticks, and the model it runs. */
 export interface RadarData {
   as_of: string;
@@ -167,6 +175,7 @@ export interface RadarData {
   live_size: number;
   universe_multiple: number;
   category_multiple: Record<string, number>;
+  peers: Record<string, PeerExample[]>;
   rows: RadarRow[];
   live: LiveRow[];
 }
@@ -498,6 +507,24 @@ export function buildRadar(snapshot: Snapshot, model: ModelConstants = MODEL): {
   const yardsticks = peerYardsticks(snapshot);
   const categoryMultiple: Record<string, number> = {};
   for (const [key, v] of yardsticks.byCategory) categoryMultiple[key] = round4(v.median);
+  // The peers behind each category's median: a reader can see the yardstick itself, not only its middle.
+  const peers: Record<string, PeerExample[]> = {};
+  for (const p of snapshot.protocols) {
+    if (isPreToken(p)) continue;
+    const m = multipleOf(p);
+    if (m === null) continue;
+    const key = categoryKey(p);
+    const list = peers[key] ?? (peers[key] = []);
+    list.push({ name: p.name, mcap_usd: p.mcap_usd!, tvl_usd: p.tvl_usd, multiple: round4(m) });
+  }
+  // The five peers centred on the median, not the five largest: the middle of the set is the yardstick,
+  // and the tails (a protocol with almost no TVL and a large cap) are exactly what the median ignores.
+  for (const key of Object.keys(peers)) {
+    const list = peers[key]!.sort((a, b) => a.multiple - b.multiple);
+    const mid = Math.floor((list.length - 1) / 2);
+    const start = Math.max(0, Math.min(list.length - 5, mid - 2));
+    peers[key] = list.slice(start, start + 5);
+  }
   const radar: RadarData = {
     as_of: snapshot.as_of,
     source: snapshot.source,
@@ -510,6 +537,7 @@ export function buildRadar(snapshot: Snapshot, model: ModelConstants = MODEL): {
     live_size: live.length,
     universe_multiple: round4(yardsticks.universe),
     category_multiple: categoryMultiple,
+    peers,
     rows: board.map((r) => radarRow(r, snapshot)),
     live,
   };

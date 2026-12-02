@@ -403,6 +403,22 @@
       )
     );
 
+    var readingCard = el('div', { class: 'card', style: 'margin-top:16px' },
+      el('h3', {}, 'Reading this row'),
+      el('p', { class: 'hint' }, 'Three things decide the number, and each is a figure the snapshot carries.'),
+      el('ul', { class: 'reading' },
+        el('li', {}, el('b', {}, 'TVL is the anchor. '), 'Every dollar of the protocol\'s ', fmtUsd(r.tvl_usd),
+          ' is priced at ', fmtX(r.peer_multiple), ', the multiple its category\'s live peers trade at.'),
+        el('li', {}, el('b', {}, 'Growth is damped. '), 'A seven-day move is clamped to ',
+          DATA.model.growth_floor + '% to +' + DATA.model.growth_cap + '% and weighted ' + DATA.model.growth_weight +
+          ', so one volatile week cannot make or break the rank.'),
+        el('li', {}, el('b', {}, 'Patience pays for time. '), 'A protocol tracked for ', fmtAge(r.age_days),
+          ' without a token sits at ', r.patience_multiplier.toFixed(3), ' on a curve that runs from ',
+          DATA.model.patience_floor.toFixed(2), ' at day one to ',
+          (DATA.model.patience_floor + DATA.model.patience_range).toFixed(2), ' after ' + DATA.model.patience_days + ' days.')
+      )
+    );
+
     var kv = el('div', { class: 'kv' },
       el('div', {}, el('div', { class: 'k', text: 'Category' }), el('div', { class: 'v', text: catKey })),
       el('div', {}, el('div', { class: 'k', text: 'Chains' }), el('div', { class: 'v', text: chainList })),
@@ -414,10 +430,22 @@
       el('div', {}, el('div', { class: 'k', text: 'TVL rank input' }), el('div', { class: 'v', text: fmtUsd(r.tvl_usd) }))
     );
 
+    var peerList = (DATA.peers[catKey] || []).map(function (peer) {
+      return el('div', { class: 'peerrow' },
+        el('span', { class: 'n' }, peer.name),
+        el('span', {}, fmtUsd(peer.mcap_usd) + ' cap'),
+        el('span', {}, fmtUsd(peer.tvl_usd) + ' TVL'),
+        el('span', { class: 'x' }, fmtX(peer.multiple))
+      );
+    });
+
     var peerCard = el('div', { class: 'card' },
       el('h3', {}, 'Where the multiple comes from'),
       el('p', { class: 'hint' }, 'Median market cap divided by TVL among the snapshot\'s live protocols in this category, shrunk toward the whole universe by how many peers it has.'),
       kv,
+      peerList.length > 0
+        ? el('div', { class: 'peerlist' }, el('div', { class: 'k' }, 'The peers around that median'), peerList)
+        : null,
       el('p', { class: 'note' },
         'The multiple is a yardstick, not a forecast: ', el('b', { text: catKey }),
         ' has ', String(r.peer_count || 0), (r.peer_count || 0) === 1 ? ' live protocol' : ' live protocols',
@@ -449,7 +477,7 @@
     );
 
     return el('section', { class: 'detail' }, back, head,
-      el('div', { class: 'dgrid' }, valueCard, peerCard),
+      el('div', { class: 'dgrid' }, el('div', {}, valueCard, readingCard), peerCard),
       plan, note);
   }
 
