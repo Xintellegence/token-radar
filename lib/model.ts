@@ -355,8 +355,20 @@ function actionFor(p: SnapshotProtocol, capital: number, chain: string): string 
   return `Deposit $${capital} of USDC into ${name} on ${chain} and keep the position open across two weekly snapshots.`;
 }
 
+/** The risk a farmer of this category has to watch, in that category's own words. */
+function riskFor(p: SnapshotProtocol, chain: string): string {
+  const c = (p.category ?? '').toLowerCase();
+  if (c.includes('lend') || c.includes('cdp') || c.includes('collateral')) return `Watch the health factor: never let it fall below 1.5, and repay before a price move on ${chain} can liquidate the position.`;
+  if (c.includes('dex') || c.includes('yield')) return `Watch for impermanent loss: a large move in either token of the ${p.name} pool costs more than the fees earn, so check the pool's fee yield each week.`;
+  if (c.includes('bridge')) return `Watch the bridge's own risk: keep only the amount you are farming on ${chain}, and move it back over the canonical bridge if the ${p.name} TVL drops sharply.`;
+  if (c.includes('perpetual') || c.includes('derivative')) return `Watch the margin: a small hedge still liquidates, so keep at least three times the maintenance margin in the account.`;
+  if (c.includes('rwa')) return `Watch redemption terms: read how ${p.name} redeems its asset and how long settlement takes before you commit capital you may need back.`;
+  if (c.includes('staking') || c.includes('restak')) return `Watch the slashing and unbonding terms: a restaked position can be slashed and takes an unbonding period to exit.`;
+  return `Watch the protocol's own TVL each week: a sharp fall in ${p.name} means the position is worth less and the launch case weaker.`;
+}
+
 /**
- * A protocol's farm plan: six steps, each an action with a cost and a time. Every term comes from the
+ * A protocol's farm plan: eight steps, each an action with a cost and a time. Every term comes from the
  * protocol's own record (category, chains, TVL, age), never from a hand-written list of names.
  */
 export function farmSteps(p: SnapshotProtocol, age: number | null): FarmStep[] {
@@ -391,6 +403,11 @@ export function farmSteps(p: SnapshotProtocol, age: number | null): FarmStep[] {
       text: `Hold the position for at least ${hold} days so the activity lands in more than one weekly snapshot.`,
       cost: `the $${capital} stays in the position`,
       time: `${hold} days`,
+    },
+    {
+      text: riskFor(p, chain),
+      cost: 'no fee to watch, and it is the step that protects the capital',
+      time: '5 minutes a week',
     },
     {
       text: `Before you withdraw, open the protocol's own points or rewards page and claim only from the address it publishes; never pay a fee to claim.`,

@@ -418,6 +418,23 @@
       )
     );
 
+    // What moves the number: the same arithmetic with one input pushed to its edge, so a reader sees
+    // how much of the rank rests on TVL, on the week and on age.
+    var tvlUp = Math.round(r.implied_value_usd * 1.25);
+    var tvlDown = Math.round(r.implied_value_usd * 0.75);
+    var growthMax = Math.round(r.implied_value_usd / r.growth_multiplier * (1 + (DATA.model.growth_cap / 100) * DATA.model.growth_weight));
+    var patienceMax = Math.round(r.implied_value_usd / r.patience_multiplier * (DATA.model.patience_floor + DATA.model.patience_range));
+    var sensCard = el('div', { class: 'card', style: 'margin-top:16px' },
+      el('h3', {}, 'What would move it'),
+      el('p', { class: 'hint' }, 'One input at a time, the rest held where the snapshot puts them.'),
+      el('div', { class: 'calc' },
+        el('div', {}, el('span', { class: 'lbl' }, 'TVL up 25%'), el('span', { class: 'val', text: fmtUsd(tvlUp) })),
+        el('div', {}, el('span', { class: 'lbl' }, 'TVL down 25%'), el('span', { class: 'val', text: fmtUsd(tvlDown) })),
+        el('div', {}, el('span', { class: 'lbl' }, 'A +25% week'), el('span', { class: 'val', text: fmtUsd(growthMax) })),
+        el('div', {}, el('span', { class: 'lbl' }, 'Five years without a token'), el('span', { class: 'val', text: fmtUsd(patienceMax) }))
+      )
+    );
+
     var kv = el('div', { class: 'kv' },
       el('div', {}, el('div', { class: 'k', text: 'Category' }), el('div', { class: 'v', text: catKey })),
       el('div', {}, el('div', { class: 'k', text: 'Chains' }), el('div', { class: 'v', text: chainList })),
@@ -455,9 +472,10 @@
 
     var plan = el('div', { class: 'card plan', style: 'margin-top:16px' },
       el('h3', {}, 'How to farm it'),
-      el('p', { class: 'hint' }, 'Seven steps, each with what it costs and how long it takes. Nothing here is financial advice; it is the routine a points farmer would follow.'),
-      el('ol', {}, r.farm_steps.map(function (s) {
+      el('p', { class: 'hint' }, 'Eight steps, each with what it costs and how long it takes. Nothing here is financial advice; it is the routine a points farmer would follow.'),
+      el('ol', {}, r.farm_steps.map(function (s, i) {
         return el('li', {},
+          el('span', { class: 'no', text: (i + 1 < 10 ? '0' : '') + (i + 1) }),
           el('div', { class: 'txt', text: s.text }),
           el('div', { class: 'tags' },
             el('span', { class: 'tag cost', text: 'cost: ' + s.cost }),
@@ -476,7 +494,7 @@
     );
 
     return el('section', { class: 'detail' }, back, head,
-      el('div', { class: 'dgrid' }, el('div', {}, valueCard, readingCard), peerCard),
+      el('div', { class: 'dgrid' }, el('div', {}, valueCard, readingCard, sensCard), peerCard),
       plan, note);
   }
 
