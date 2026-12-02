@@ -34,8 +34,7 @@
   }
   function fmtAge(days) {
     if (days === null || days === undefined) return 'unknown';
-    if (days >= 730) return (days / 365).toFixed(1) + 'y';
-    if (days >= 365) return '1.0y';
+    if (days >= 365) return (days / 365).toFixed(1) + 'y';
     return Math.max(0, Math.round(days)) + 'd';
   }
   function fmtX(n) {
